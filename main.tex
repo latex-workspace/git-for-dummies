@@ -1,0 +1,105 @@
+%&../.preamble
+\endofdump
+
+\usetikzlibrary{external}
+\tikzset{external/system call={pdflatex --shell-escape --fmt=../.preamble --halt-on-error -jobname "\image" "\endofdump\texsource"}}
+\tikzexternalize[prefix=tikz/]
+
+\newcommand{\cmdarg}[1]{
+\textless #1 \textgreater
+}
+
+\title{Basi Git}
+\author{Marini Mattia}
+
+\begin{document}
+\maketitle
+\section{Basi file system}
+Per utilizzare git e terminale è utile sapere come è strutturato il file system. Nozioni base:
+\begin{itemize}
+	\item Ogni file o cartella ha un percorso che definisce la posizione nel file system e ci da un modo per riferirci ad esso
+	\item Un \textit{path} indica la posizione di un \underline{file}, mentre una \textit{directory} indica la posizione di una cartella
+	\item Path e directory hanno il seguente formato:
+	      \begin{center}
+		      \ttfamily /usr/desktop/video\_porno\_gay/etc
+	      \end{center}
+	\item Quando si usano nel terminale, i path possono essere relativi o assuluti
+	      \begin{itemize}
+		      \item Il path "{\ttfamily .}" indica la directory corrente
+		      \item Il path "{\ttfamily ../}" indica la directory parent rispetto alla corrente
+	      \end{itemize}
+	      Quindi supponendo di essere in {\ttfamily /Users/mattia/Desktop}
+	      \begin{itemize}
+		      \item Il path {\ttfamily .} indica {\ttfamily /Users/mattia/Desktop}
+		      \item Il path {\ttfamily ../} indica {\ttfamily /Users/mattia}
+		      \item Il path {\ttfamily ./Porno\_gay} indica {\ttfamily /Users/mattia/Desktop/Porno\_gay}
+		      \item Il path {\ttfamily ../Porno\_lesbo} indica {\ttfamily /Users/mattia/Porno\_lesbo}
+	      \end{itemize}
+	\item Occhio agli spazi che son stronzi: ipotizza di avere un path così:
+	      \begin{center}
+		      \ttfamily
+		      /Users/mattia/Porno lesbo
+	      \end{center}
+	      Il computer non sa se ti stia riferendo a due path diverso o a un singolo con uno spazio. Per questo quando scrivi un comando devi eseguire l'escape dei caratteri di spazio con un \textit{backslash} ("\textbackslash"), oppure racchiudere il path fra apici o virgolette:
+	      \begin{itemize}
+		      \ttfamily
+		      \item \verb|/Users/mattia/Porno\ lesbo|
+		      \item "/Users/mattia/Porno lesbo"
+		      \item '/Users/mattia/Porno lesbo'
+	      \end{itemize}
+\end{itemize}
+\section{Comandi terminale}
+Nel terminale, come in un file explorer, sei sempre "all'interno di una cartella",( o \textit{directory} per nerd sfigati dimmerda)
+\command{cd}{\cmdarg{path to directory}}{}{cambia la directory corrente in quanto indicato (\textit{"entra nella cartella"})}
+
+\command{pwd}{}{}{stampa la cartella all'interno della quale si è}
+\command{ls}{}{}{stampa una lista dei file contenuti nella cartella corrente}
+\command{ls}{-a}{}{stampa una lista dei file contenuti nella cartella corrente, inclusi quelli nascosti}
+\command{mkdir}{\cmdarg{path to dir}}{}{crea cartella (o directory) nel path specificato}
+\command{open}{\cmdarg{file o dir}}{}{apre quando indicato con l'app default di sistema}
+\section{Comandi principali git}
+\command{git add}{\cmdarg{path to file or dir}}{}{marchia come "da salvare" il file indicato o tutti i file nella cartella indicata}
+\command{git commit -m}{"\cmdarg{nome del commit}"}{}{salva tutti i files marchiati da git add in un commit con il nome indicato. In pratica crea una istantanea del workspace in un dato istante di tempo}
+
+\command{git status}{}{}{mostra quali file sono stati marchiati per il salvataggio. Questi saranno i file effettivamenti compresi nel commit}
+\command{git log}{}{}{mostra tutti i commit fatti fino a questo momento}
+\command{git log --all --decorate --oneline --graph}{}{}{stampa una rappresentazione grafica della commit hystory, quindi una sorta di git log ma più bellino}
+
+\command{git clone}{\cmdarg{url repo}}{}{scarica la cartella nella directory corrente}
+\command{git pull}{}{}{scarica gli aggiornamenti dal repo remoto e cerca di incorporarli nel progetto in locale. Se esistono conflitti avvisa }
+\command{git push}{}{}{carica il repository locale in quello remoto. Se il repo locale non ha "incorporato" tutti i commit che vi sono in quello remoto verremo avvisati e bisognerà fare un pull prima di pushare}
+\command{git config pull.rebase false}{}{}{specifica la strategia da usare per risolvere i conflitti}
+\subsection{Workflow con git}
+\subsubsection*{Inizializzare lavoro}
+\begin{itemize}
+	\item Creo repository si GitHub o GitLab. Copiare il \textit{\cmdarg{link}} della repo
+	\item Clonare la repo (git clone \textit{\cmdarg{link}})
+\end{itemize}
+\subsubsection*{Aggiungere modifiche}
+\begin{itemize}
+	\item Fare un \textit{git pull} per essere sicuri di avere la versione più recente
+	\item Modificare i file come si desidera
+	\item Aggiungere i file modificati (\textit{git add})
+	\item Salvare snapshot (\textit{git commit -m"Modificato file x e y"})
+	\item Caricare modifiche in remoto (\textit{git push})
+\end{itemize}
+\subsubsection*{Risoluzione conflitti}
+Quando facciamo \textit{git push} può venirci negata la possibilità di pushare se in remoto \underline{ci sono modifiche che NON abbiamo ancora incorporato il locale}. Per risolvere questi conflitti bisogna
+\begin{itemize}
+	\item Eseguire \textit{git pull}, il quale, con grande probabilità ci avviserà che i files non possono essere "fusi"(merged) in automatico
+	\item Dal suddetto messaggio, controllare quali file contengono conflitti. Aprendo questi files si troveranno delle righe con qualcosa di simile:
+	      \begin{verbatim}
+<<<<<<< HEAD
+Ciao dal branch A
+=======
+Ciao dal branch B
+>>>>>>> nome-del-branch
+    \end{verbatim}
+	\item E' sufficiente cancellare le parti inserite da git (frecce uguali e numeri strani) e scegliere cosa tenere, o eventualmente cambiare completamente il tutto. Ad esempio lasciando questa riga risolverei il conflitto in favore delle modifiche fatte in remoto:
+	      \begin{verbatim}
+modifiche fatte in remodo
+    \end{verbatim}
+	\item Rimossi tutti sti stray statement di git fare \textit{git add} sui file modificati
+	\item Fare un commit e pushare
+\end{itemize}
+\end{document}
